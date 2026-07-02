@@ -1,0 +1,11 @@
+.pio
+.vscode/
+*.o
+*.su
+*.elf
+*.map
+*.d
+*.a
+sdkconfig
+sdkconfig.old
+build/
