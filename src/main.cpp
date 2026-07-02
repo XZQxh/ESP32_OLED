@@ -35,6 +35,7 @@ unsigned long lastOLEDRefresh = 0;
 bool lastBtnState = HIGH;      // 上一次的按键状态（默认高电平）
 unsigned long lastDebounceTime = 0;
 unsigned long debounceDelay = 50; // 消抖等待 50 毫秒
+bool btnStableState = HIGH;     // 去抖后的稳定按键状态
 
 // NTP 服务器
 const char* ntpServer = "ntp.aliyun.com";
@@ -179,15 +180,21 @@ void loop() {
   }
 
 // =================【2. 核心按键状态机（请完全复制这段）】=================
-  int reading = digitalRead(BUTTON_PIN); // 读取当前是 1 还是 0
-  if (reading == 0){
-    currentPage++;
-    Serial.println("Button pressed!");
-    if (currentPage >= totalPages) {
-      currentPage = 0;
-    }
+  int reading = digitalRead(BUTTON_PIN);
+  if (reading != lastBtnState) {
+    lastDebounceTime = currentMillis;
   }
-  delay(150);
+  if ((currentMillis - lastDebounceTime) > debounceDelay) {
+    if (reading == LOW && btnStableState == HIGH) {
+      currentPage++;
+      Serial.println("Button pressed!");
+      if (currentPage >= totalPages) {
+        currentPage = 0;
+      }
+    }
+    btnStableState = reading;
+  }
+  lastBtnState = reading;
 
 
   // =================【策略 2：严格的 1 秒截断刷新（丝滑核心）】=================
